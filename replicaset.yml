@@ -1,0 +1,21 @@
+apiVersion : apps/v1
+kind: ReplicaSet
+metadata:
+  name: calculator-replicaset
+  labels:
+    project: calculator
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      project: calculator
+  template:
+    metadata:
+      labels:
+        project: calculator
+    spec:
+      containers:
+      - name: calculator-app
+        image: jeeva134/calculator-app:latest   
+        ports:
+        - containerPort: 9067

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Train Ticket Booking</title>
+	<style>
+		body{font-family:Arial,Helvetica,sans-serif;margin:0;padding:20px;background:#f4f7fb}
+		.container{max-width:900px;margin:0 auto;background:#fff;padding:20px;border-radius:8px;box-shadow:0 4px 18px rgba(20,30,50,.08)}
+		h1{margin:0 0 10px;font-size:22px}
+		.grid{display:grid;grid-template-columns:1fr 360px;gap:20px}
+		table{width:100%;border-collapse:collapse}
+		th,td{padding:8px 10px;border-bottom:1px solid #eee;text-align:left}
+		th{background:#fafafa}
+		.card{padding:12px;border:1px solid #eef2f7;border-radius:6px;background:#fcfeff}
+		label{display:block;margin:8px 0 4px;font-weight:600;font-size:13px}
+		input,select{width:100%;padding:8px;border:1px solid #d9e1ea;border-radius:4px}
+		button{margin-top:12px;padding:10px 14px;border:none;border-radius:6px;background:#2563eb;color:#fff;cursor:pointer}
+		button[disabled]{opacity:.6;cursor:not-allowed}
+		.msg{margin-top:12px;padding:10px;border-radius:6px}
+		.success{background:#ecfdf5;border:1px solid #bbf7d0;color:#14532d}
+		.error{background:#fff1f2;border:1px solid #fecaca;color:#7f1d1d}
+		.small{font-size:13px;color:#6b7280}
+	</style>
+</head>
+<body>
+	<div class="container">
+		<h1>Train Ticket Booking Platform</h1>
+		<p class="small">Simple demo app — bookings are kept in memory on the server.</p>
+
+		<div class="grid">
+			<div>
+				<div class="card">
+					<h3>Available Trains</h3>
+					<table id="trains-table">
+						<thead>
+							<tr><th>Train</th><th>From</th><th>To</th><th>Departure</th><th>Seats</th></tr>
+						</thead>
+						<tbody></tbody>
+					</table>
+				</div>
+
+				<div style="margin-top:16px;" class="card">
+					<h3>Your Bookings</h3>
+					<table id="bookings-table">
+						<thead><tr><th>PNR</th><th>Name</th><th>Train</th><th>Seats</th></tr></thead>
+						<tbody></tbody>
+					</table>
+				</div>
+			</div>
+
+			<div>
+				<div class="card">
+					<h3>Book Tickets</h3>
+					<label for="train">Select Train</label>
+					<select id="train"></select>
+
+					<label for="name">Passenger Name</label>
+					<input id="name" placeholder="Full name" />
+
+					<label for="age">Age</label>
+					<input id="age" type="number" min="0" />
+
+					<label for="seats">Number of Seats</label>
+					<input id="seats" type="number" min="1" value="1" />
+
+					<label for="phone">Phone</label>
+					<input id="phone" placeholder="Phone number" />
+
+					<button id="bookBtn">Book Now</button>
+					<div id="message" class="msg" style="display:none"></div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		const api = (path, opts) => fetch(path, opts).then(r=>r.json())
+
+		async function loadTrains(){
+			const data = await api('/api/trains')
+			const tbody = document.querySelector('#trains-table tbody')
+			const sel = document.getElementById('train')
+			tbody.innerHTML = ''
+			sel.innerHTML = ''
+			data.forEach(t=>{
+				const tr = document.createElement('tr')
+				tr.innerHTML = `<td>${t.name}</td><td>${t.from}</td><td>${t.to}</td><td>${t.departure}</td><td>${t.availableSeats}</td>`
+				tbody.appendChild(tr)
+
+				const opt = document.createElement('option')
+				opt.value = t.id
+				opt.textContent = `${t.name} — ${t.from}→${t.to} (${t.departure}) — ${t.availableSeats} seats`
+				sel.appendChild(opt)
+			})
+		}
+
+		async function loadBookings(){
+			const data = await api('/api/bookings')
+			const tbody = document.querySelector('#bookings-table tbody')
+			tbody.innerHTML = ''
+			data.forEach(b=>{
+				const tr = document.createElement('tr')
+				tr.innerHTML = `<td>${b.pnr}</td><td>${b.name}</td><td>${b.trainName}</td><td>${b.seats}</td>`
+				tbody.appendChild(tr)
+			})
+		}
+
+		function showMessage(text,type='success'){
+			const el = document.getElementById('message')
+			el.style.display = 'block'
+			el.className = 'msg ' + (type==='success' ? 'success' : 'error')
+			el.textContent = text
+			setTimeout(()=>el.style.display='none',6000)
+		}
+
+		document.getElementById('bookBtn').addEventListener('click', async ()=>{
+			const trainId = document.getElementById('train').value
+			const name = document.getElementById('name').value.trim()
+			const age = Number(document.getElementById('age').value)
+			const seats = Number(document.getElementById('seats').value)
+			const phone = document.getElementById('phone').value.trim()
+
+			if(!trainId || !name || !phone || !seats) return showMessage('Please fill all required fields','error')
+
+			const payload = {trainId, name, age, seats, phone}
+			const res = await api('/api/book',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)})
+			if(res.success){
+				showMessage('Booking confirmed — PNR: ' + res.pnr,'success')
+				document.getElementById('name').value=''
+				document.getElementById('age').value=''
+				document.getElementById('seats').value='1'
+				document.getElementById('phone').value=''
+				await loadTrains()
+				await loadBookings()
+			} else {
+				showMessage(res.error || 'Booking failed','error')
+			}
+		})
+
+		// initial load
+		loadTrains()
+		loadBookings()
+	</script>
+</body>
+</html>
+

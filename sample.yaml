@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: my-calculator
+  labels:
+    project: my-calculator
+spec:
+  containers:
+    - name: calculator-app
+      image: augustinjaccob/calci-calci-app
+      ports:
+        - containerPort: 5000
